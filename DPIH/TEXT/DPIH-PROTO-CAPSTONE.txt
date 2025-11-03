@@ -1,0 +1,604 @@
+We’ll start locally first (XAMPP + VS Code + MySQL), then once it’s working, move to Firebase or Hostinger for live hosting.
+
+Here’s a clear outline for your Capstone Web App: “Disaster Preparedness Information Hub” (DPIH)
+
+🌐 Project Title:
+
+Disaster Preparedness Information Hub (DPIH)
+
+🎯 Objective:
+
+To provide real-time and localized disaster preparedness information, alerts, and resources to help communities before, during, and after disasters.
+
+🧩 Core Features (Local Version)
+
+These are what we’ll implement in XAMPP/MySQL first:
+
+👤 User Roles
+
+Admin
+
+Manage disaster types (earthquake, flood, typhoon, fire, etc.)
+
+Post announcements or alerts
+
+Manage preparedness guides
+
+Approve or reject community reports
+
+User
+
+View guides, news, and real-time alerts
+
+Submit community reports (e.g., flood sightings, road damage)
+
+Receive safety tips and emergency contact info
+
+⚙️ Main Modules
+1. 🏠 Dashboard
+
+Summary of active disasters, alerts, and recent reports
+
+Map view (optional later using Leaflet or Google Maps API)
+
+2. 📢 Disaster Alerts
+
+Admin posts local alerts with level (Low/Medium/High)
+
+Alerts automatically expire after certain time
+
+Users see latest alerts in their area
+
+3. 📖 Preparedness Guide
+
+Category-based guides (Typhoon, Earthquake, Fire, etc.)
+
+Includes step-by-step safety instructions
+
+Downloadable PDFs or print option
+
+4. 🧾 Community Reporting
+
+Users report incidents with location, description, and image
+
+Admin reviews and publishes verified reports
+
+5. ☎️ Emergency Contacts
+
+List of emergency numbers (PNP, BFP, Red Cross, LGUs)
+
+Admin can update dynamically
+
+6. 🗺️ Interactive Map (Phase 2 optional)
+
+Shows reported disaster spots with status icons
+
+Filter by disaster type or severity
+
+7. 📊 Analytics (Admin Only)
+
+Reports by type, frequency, and location
+
+Downloadable reports in CSV or PDF
+
+8. 🔐 Login & Registration
+
+Secure login for Admin & Users
+
+Basic user profile page
+
+🌍 Future Phase (Firebase/Hostinger)
+
+When we move to Firebase/Hostinger, we can add:
+
+🔔 Push notifications for alerts (Firebase Cloud Messaging)
+
+📍 GPS-based local alerts
+
+📱 Mobile-friendly UI / Progressive Web App (PWA)
+
+🌐 Real-time map integration
+
+💬 Community chat or forum per region
+
+💡 Tech Stack (Local Phase)
+
+Frontend: HTML, CSS, JavaScript (Bootstrap)
+
+Backend: PHP
+
+Database: MySQL (via XAMPP / phpMyAdmin)
+
+Editor: VS Code
+
+
+
+
+Structure
+
+DPIH/
+│
+├── index.php
+├── login.php
+├── register.php
+├── admin/
+│   ├── dashboard.php
+│   ├── manage_alerts.php
+│   ├── manage_guides.php
+│   ├── manage_reports.php
+│   ├── manage_contacts.php
+│   └── analytics.php
+│
+├── user/
+│   ├── home.php
+│   ├── alerts.php
+│   ├── guides.php
+│   ├── report.php
+│   └── contacts.php
+│
+├── includes/
+│   ├── db.php
+│   ├── header.php
+│   ├── footer.php
+│   └── auth.php
+│
+└── assets/
+    ├── css/
+    ├── js/
+    └── images/
+
+
+database
+
+CREATE DATABASE dpih_db;
+
+USE dpih_db;
+
+-- USERS TABLE
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100),
+  email VARCHAR(100) UNIQUE,
+  password VARCHAR(255),
+  role ENUM('admin', 'user') DEFAULT 'user',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ALERTS TABLE
+CREATE TABLE alerts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(150),
+  description TEXT,
+  level ENUM('Low', 'Medium', 'High'),
+  posted_by INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (posted_by) REFERENCES users(id)
+);
+
+-- GUIDES TABLE
+CREATE TABLE guides (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category VARCHAR(100),
+  title VARCHAR(150),
+  content TEXT,
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- REPORTS TABLE
+CREATE TABLE reports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  disaster_type VARCHAR(100),
+  location VARCHAR(255),
+  description TEXT,
+  image VARCHAR(255),
+  status ENUM('Pending', 'Approved', 'Rejected') DEFAULT 'Pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- CONTACTS TABLE
+CREATE TABLE emergency_contacts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  agency_name VARCHAR(150),
+  contact_number VARCHAR(50),
+  address VARCHAR(255),
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+includes/db.php
+<?php
+$host = 'localhost';
+$user = 'root';
+$pass = '';
+$dbname = 'dpih_db';
+
+$conn = new mysqli($host, $user, $pass, $dbname);
+
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
+}
+?>
+
+
+register.php
+
+<?php include 'includes/db.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register - DPIH</title>
+</head>
+<body>
+  <h2>Create Account</h2>
+  <form method="POST">
+    <input type="text" name="name" placeholder="Full Name" required><br>
+    <input type="email" name="email" placeholder="Email" required><br>
+    <input type="password" name="password" placeholder="Password" required><br>
+    <button type="submit" name="register">Register</button>
+  </form>
+</body>
+</html>
+
+<?php
+if (isset($_POST['register'])) {
+    $name = $_POST['name'];
+    $email = $_POST['email'];
+    $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+
+    $sql = "INSERT INTO users (name, email, password) VALUES ('$name', '$email', '$password')";
+    if ($conn->query($sql)) {
+        echo "<script>alert('Registration successful!'); window.location='login.php';</script>";
+    } else {
+        echo "<script>alert('Error: " . $conn->error . "');</script>";
+    }
+}
+?>
+
+
+login.php
+
+
+<?php include 'includes/db.php'; session_start(); ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - DPIH</title>
+</head>
+<body>
+  <h2>Login</h2>
+  <form method="POST">
+    <input type="email" name="email" placeholder="Email" required><br>
+    <input type="password" name="password" placeholder="Password" required><br>
+    <button type="submit" name="login">Login</button>
+  </form>
+</body>
+</html>
+
+<?php
+if (isset($_POST['login'])) {
+    $email = $_POST['email'];
+    $password = $_POST['password'];
+
+    $result = $conn->query("SELECT * FROM users WHERE email='$email'");
+    if ($result->num_rows > 0) {
+        $row = $result->fetch_assoc();
+        if (password_verify($password, $row['password'])) {
+            $_SESSION['user_id'] = $row['id'];
+            $_SESSION['role'] = $row['role'];
+
+            if ($row['role'] == 'admin') {
+                header("Location: admin/dashboard.php");
+            } else {
+                header("Location: user/home.php");
+            }
+            exit();
+        } else {
+            echo "<script>alert('Invalid password!');</script>";
+        }
+    } else {
+        echo "<script>alert('No account found!');</script>";
+    }
+}
+?>
+
+
+admin/dashboard.php
+
+<?php
+session_start();
+if (!isset($_SESSION['role']) || $_SESSION['role'] != 'admin') {
+  header("Location: ../login.php");
+  exit();
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - DPIH</title>
+</head>
+<body>
+  <h1>Welcome, Admin!</h1>
+  <a href="manage_alerts.php">Manage Alerts</a> |
+  <a href="manage_guides.php">Manage Guides</a> |
+  <a href="manage_reports.php">Manage Reports</a> |
+  <a href="manage_contacts.php">Emergency Contacts</a> |
+  <a href="../logout.php">Logout</a>
+</body>
+</html>
+
+
+logout.php
+
+<?php
+session_start();
+session_destroy();
+header("Location: login.php");
+exit();
+?>
+
+
+admin/manage_alerts.php
+
+<?php
+include '../includes/db.php';
+session_start();
+
+// Only admin can access
+if (!isset($_SESSION['role']) || $_SESSION['role'] != 'admin') {
+    header("Location: ../login.php");
+    exit();
+}
+
+// ADD ALERT
+if (isset($_POST['add_alert'])) {
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    $level = $_POST['level'];
+    $posted_by = $_SESSION['user_id'];
+
+    $sql = "INSERT INTO alerts (title, description, level, posted_by) VALUES ('$title', '$description', '$level', '$posted_by')";
+    if ($conn->query($sql)) {
+        echo "<script>alert('Alert added successfully!'); window.location='manage_alerts.php';</script>";
+    } else {
+        echo "<script>alert('Error adding alert!');</script>";
+    }
+}
+
+// DELETE ALERT
+if (isset($_GET['delete'])) {
+    $id = $_GET['delete'];
+    $conn->query("DELETE FROM alerts WHERE id=$id");
+    echo "<script>alert('Alert deleted!'); window.location='manage_alerts.php';</script>";
+}
+
+// EDIT ALERT
+if (isset($_POST['update_alert'])) {
+    $id = $_POST['id'];
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    $level = $_POST['level'];
+
+    $sql = "UPDATE alerts SET title='$title', description='$description', level='$level' WHERE id=$id";
+    if ($conn->query($sql)) {
+        echo "<script>alert('Alert updated successfully!'); window.location='manage_alerts.php';</script>";
+    } else {
+        echo "<script>alert('Error updating alert!');</script>";
+    }
+}
+
+// FETCH ALL ALERTS
+$result = $conn->query("SELECT a.*, u.name AS admin_name FROM alerts a LEFT JOIN users u ON a.posted_by = u.id ORDER BY a.created_at DESC");
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Manage Alerts - Admin</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    table, th, td { border: 1px solid #ccc; }
+    th, td { padding: 10px; text-align: left; }
+    h2 { color: #333; }
+    form { margin-top: 20px; }
+    input, textarea, select { width: 100%; padding: 8px; margin: 5px 0; }
+    button { padding: 8px 16px; margin-top: 10px; cursor: pointer; }
+    a { text-decoration: none; color: blue; }
+  </style>
+</head>
+<body>
+
+<h2>Manage Disaster Alerts</h2>
+<a href="dashboard.php">← Back to Dashboard</a>
+
+<!-- ADD ALERT FORM -->
+<form method="POST">
+  <h3>Add New Alert</h3>
+  <input type="text" name="title" placeholder="Alert Title" required>
+  <textarea name="description" placeholder="Alert Description" required></textarea>
+  <select name="level" required>
+    <option value="">Select Alert Level</option>
+    <option value="Low">Low</option>
+    <option value="Medium">Medium</option>
+    <option value="High">High</option>
+  </select>
+  <button type="submit" name="add_alert">Add Alert</button>
+</form>
+
+<!-- DISPLAY ALERTS -->
+<h3>Existing Alerts</h3>
+<table>
+  <tr>
+    <th>ID</th>
+    <th>Title</th>
+    <th>Description</th>
+    <th>Level</th>
+    <th>Posted By</th>
+    <th>Date</th>
+    <th>Actions</th>
+  </tr>
+  <?php while ($row = $result->fetch_assoc()): ?>
+  <tr>
+    <td><?= $row['id'] ?></td>
+    <td><?= htmlspecialchars($row['title']) ?></td>
+    <td><?= htmlspecialchars($row['description']) ?></td>
+    <td><?= $row['level'] ?></td>
+    <td><?= $row['admin_name'] ?></td>
+    <td><?= $row['created_at'] ?></td>
+    <td>
+      <a href="manage_alerts.php?edit=<?= $row['id'] ?>">Edit</a> | 
+      <a href="manage_alerts.php?delete=<?= $row['id'] ?>" onclick="return confirm('Delete this alert?')">Delete</a>
+    </td>
+  </tr>
+  <?php endwhile; ?>
+</table>
+
+<!-- EDIT ALERT FORM -->
+<?php
+if (isset($_GET['edit'])):
+    $id = $_GET['edit'];
+    $editQuery = $conn->query("SELECT * FROM alerts WHERE id=$id");
+    $editRow = $editQuery->fetch_assoc();
+?>
+<hr>
+<h3>Edit Alert</h3>
+<form method="POST">
+  <input type="hidden" name="id" value="<?= $editRow['id'] ?>">
+  <input type="text" name="title" value="<?= htmlspecialchars($editRow['title']) ?>" required>
+  <textarea name="description" required><?= htmlspecialchars($editRow['description']) ?></textarea>
+  <select name="level" required>
+    <option value="Low" <?= $editRow['level']=='Low'?'selected':'' ?>>Low</option>
+    <option value="Medium" <?= $editRow['level']=='Medium'?'selected':'' ?>>Medium</option>
+    <option value="High" <?= $editRow['level']=='High'?'selected':'' ?>>High</option>
+  </select>
+  <button type="submit" name="update_alert">Update Alert</button>
+</form>
+<?php endif; ?>
+
+</body>
+</html>
+
+
+user/home.php
+
+<?php
+include '../includes/db.php';
+session_start();
+
+// Only allow logged-in users
+if (!isset($_SESSION['role']) || $_SESSION['role'] != 'user') {
+    header("Location: ../login.php");
+    exit();
+}
+
+// Handle report submission
+if (isset($_POST['submit_report'])) {
+    $user_id = $_SESSION['user_id'];
+    $disaster_type = $_POST['disaster_type'];
+    $location = $_POST['location'];
+    $description = $_POST['description'];
+    $image_name = '';
+
+    // Upload image (optional)
+    if (!empty($_FILES['image']['name'])) {
+        $target_dir = "../uploads/";
+        if (!file_exists($target_dir)) {
+            mkdir($target_dir, 0777, true);
+        }
+
+        $image_name = basename($_FILES['image']['name']);
+        $target_file = $target_dir . $image_name;
+        move_uploaded_file($_FILES['image']['tmp_name'], $target_file);
+    }
+
+    $sql = "INSERT INTO reports (user_id, disaster_type, location, description, image) 
+            VALUES ('$user_id', '$disaster_type', '$location', '$description', '$image_name')";
+
+    if ($conn->query($sql)) {
+        echo "<script>alert('Report submitted successfully!'); window.location='home.php';</script>";
+    } else {
+        echo "<script>alert('Error submitting report!');</script>";
+    }
+}
+
+// Fetch all active alerts
+$alerts = $conn->query("SELECT a.*, u.name AS admin_name 
+                        FROM alerts a 
+                        LEFT JOIN users u ON a.posted_by = u.id 
+                        ORDER BY a.created_at DESC");
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Home - DPIH</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f4f4f4; }
+    h2 { color: #333; }
+    .alert-box { background: white; padding: 15px; margin-bottom: 15px; border-left: 5px solid #4CAF50; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .alert-box.high { border-left-color: #f44336; }
+    .alert-box.medium { border-left-color: #ff9800; }
+    .alert-box.low { border-left-color: #4CAF50; }
+    .report-form { background: white; padding: 20px; margin-top: 30px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    input, textarea, select { width: 100%; padding: 8px; margin: 8px 0; }
+    button { padding: 10px 16px; background: #2196F3; color: white; border: none; cursor: pointer; border-radius: 4px; }
+    button:hover { background: #1976D2; }
+    a { text-decoration: none; color: #2196F3; }
+  </style>
+</head>
+<body>
+
+<h2>Welcome, <?php echo $_SESSION['role']; ?>!</h2>
+<a href="../logout.php">Logout</a>
+
+<hr>
+
+<h3>🛑 Disaster Alerts</h3>
+<?php while ($row = $alerts->fetch_assoc()): ?>
+<div class="alert-box <?= strtolower($row['level']) ?>">
+  <strong><?= htmlspecialchars($row['title']) ?> (<?= $row['level'] ?>)</strong><br>
+  <?= htmlspecialchars($row['description']) ?><br>
+  <small>Posted by <?= $row['admin_name'] ?> — <?= $row['created_at'] ?></small>
+</div>
+<?php endwhile; ?>
+
+<hr>
+
+<h3>📢 Submit a Community Report</h3>
+<div class="report-form">
+  <form method="POST" enctype="multipart/form-data">
+    <label>Disaster Type:</label>
+    <select name="disaster_type" required>
+      <option value="">Select Type</option>
+      <option value="Flood">Flood</option>
+      <option value="Fire">Fire</option>
+      <option value="Earthquake">Earthquake</option>
+      <option value="Typhoon">Typhoon</option>
+      <option value="Landslide">Landslide</option>
+    </select>
+
+    <label>Location:</label>
+    <input type="text" name="location" placeholder="e.g. Brgy. Mabini, Batangas" required>
+
+    <label>Description:</label>
+    <textarea name="description" rows="4" placeholder="Brief details of the situation..." required></textarea>
+
+    <label>Upload Image (optional):</label>
+    <input type="file" name="image" accept="image/*">
+
+    <button type="submit" name="submit_report">Submit Report</button>
+  </form>
+</div>
+
+</body>
+</html>
+
+

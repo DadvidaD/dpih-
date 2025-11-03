@@ -1,0 +1,33 @@
+DPIH PROJECT FULL CODE (WITH /DPIH PATHS + MODERN CSS)
+
+>>> STRUCTURE <<<
+DPIH/
+├── index.php
+├── login.php
+├── register.php
+├── logout.php
+├── includes/
+│   ├── db.php
+│   ├── header.php
+│   ├── footer.php
+│   └── auth.php
+├── admin/
+│   ├── dashboard.php
+│   ├── manage_alerts.php
+│   ├── manage_guides.php
+│   ├── manage_reports.php
+│   ├── manage_contacts.php
+│   └── analytics.php
+├── user/
+│   ├── home.php
+│   ├── alerts.php
+│   ├── guides.php
+│   ├── contacts.php
+│   └── report.php
+├── uploads/
+└── assets/
+    └── css/
+        └── style.css
+
+All files include corrected /DPIH paths.
+Full PHP + CSS code (see conversation above).
